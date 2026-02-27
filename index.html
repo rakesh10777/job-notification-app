@@ -1,93 +1,193 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Design System - Job Notification App</title>
+    <title>Job Notification App</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Merriweather:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Merriweather:ital,wght@0,400;0,700;1,400&display=swap"
+        rel="stylesheet">
     <link rel="stylesheet" href="styles.css">
 </head>
+
 <body>
     <div class="app-container">
-        <!-- TOP BAR -->
-        <header class="top-bar">
-            <div class="top-bar-left">Job Notification App</div>
-            <div class="top-bar-center">Step 1 / 4</div>
-            <div class="top-bar-right">
-                <span class="badge badge-in-progress">In Progress</span>
-            </div>
-        </header>
+        <!-- TOP NAVIGATION SHELL -->
+        <nav class="top-nav">
+            <div class="nav-brand">Job Notification App</div>
 
-        <!-- CONTEXT HEADER -->
-        <section class="context-header">
-            <h1>Configure Job Alert Criteria</h1>
-            <p class="subtext">Define the parameters for the job search. We will monitor these specific roles and notify you immediately.</p>
-        </section>
+            <!-- Hamburger Menu for Mobile -->
+            <button class="mobile-menu-btn" aria-label="Toggle navigation" aria-expanded="false"
+                aria-controls="nav-links">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="3" y1="12" x2="21" y2="12"></line>
+                    <line x1="3" y1="6" x2="21" y2="6"></line>
+                    <line x1="3" y1="18" x2="21" y2="18"></line>
+                </svg>
+            </button>
 
-        <!-- MAIN LAYOUT -->
-        <main class="main-content">
-            <!-- PRIMARY WORKSPACE (70%) -->
-            <section class="primary-workspace">
-                <div class="card">
-                    <h2 class="card-title">Search Parameters</h2>
-                    <div class="form-group">
-                        <label for="job-title">Target Job Title</label>
-                        <input type="text" id="job-title" placeholder="e.g. Senior Frontend Engineer">
-                    </div>
-                    <div class="form-group">
-                        <label for="location">Location or Remote Policy</label>
-                        <input type="text" id="location" placeholder="e.g. New York, NY or Remote">
-                    </div>
-                    <div class="btn-group">
-                        <button class="btn btn-primary">Save Criteria</button>
-                        <button class="btn btn-secondary">Clear Fields</button>
-                    </div>
-                </div>
-
-                <!-- Example of Error State -->
-                <div class="state-message state-error">
-                    <h3>Missing Requirements</h3>
-                    <p>The location policy could not be parsed. Please enter a valid city and state, or simply type "Remote".</p>
-                </div>
-            </section>
-
-            <!-- SECONDARY PANEL (30%) -->
-            <aside class="secondary-panel">
-                <div class="card">
-                    <h2 class="card-title">How this works</h2>
-                    <p>We use exact matching to ensure you only get notified for jobs that meet your rigorous standards.</p>
-                    
-                    <div class="prompt-box">{
-  "role": "Frontend",
-  "level": "Senior",
-  "location": "Remote"
-}<button class="copy-btn">Copy</button></div>
-
-                    <!-- Example of Empty State in the panel -->
-                    <div class="state-empty">
-                        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="rgba(17,17,17,0.3)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-bottom: 24px;">
-                            <circle cx="12" cy="12" r="10"></circle>
-                            <line x1="12" y1="8" x2="12" y2="12"></line>
-                            <line x1="12" y1="16" x2="12.01" y2="16"></line>
-                        </svg>
-                        <p>No recent matches found yet. We will update this panel once alerts are triggered.</p>
-                        <button class="btn btn-secondary" style="margin-top: 24px;">Test Integration</button>
-                    </div>
-                </div>
-            </aside>
-        </main>
-
-        <!-- PROOF FOOTER -->
-        <footer class="proof-footer">
-            <ul class="proof-checklist">
-                <li class="checked">UI Built</li>
-                <li>Logic Working</li>
-                <li>Test Passed</li>
-                <li>Deployed</li>
+            <ul class="nav-links" id="nav-links">
+                <li><a href="/" class="nav-link" data-route="/">Dashboard</a></li>
+                <li><a href="/saved" class="nav-link" data-route="/saved">Saved</a></li>
+                <li><a href="/digest" class="nav-link" data-route="/digest">Digest</a></li>
+                <li><a href="/settings" class="nav-link" data-route="/settings">Settings</a></li>
+                <li><a href="/proof" class="nav-link" data-route="/proof">Proof</a></li>
             </ul>
-        </footer>
+        </nav>
+
+        <!-- ROUTE CONTAINER -->
+        <main id="route-container" class="route-container">
+            <!-- Content gets injected here by JS -->
+        </main>
     </div>
+
+    <!-- Templates for different routes -->
+    <template id="tpl-home">
+        <section class="context-header">
+            <h1>Dashboard</h1>
+            <p class="subtext">This section will be built in the next step.</p>
+        </section>
+    </template>
+
+    <template id="tpl-saved">
+        <section class="context-header">
+            <h1>Saved Jobs</h1>
+            <p class="subtext">This section will be built in the next step.</p>
+        </section>
+    </template>
+
+    <template id="tpl-digest">
+        <section class="context-header">
+            <h1>Daily Digest</h1>
+            <p class="subtext">This section will be built in the next step.</p>
+        </section>
+    </template>
+
+    <template id="tpl-settings">
+        <section class="context-header">
+            <h1>Settings & Preferences</h1>
+            <p class="subtext">This section will be built in the next step.</p>
+        </section>
+    </template>
+
+    <template id="tpl-proof">
+        <section class="context-header">
+            <h1>System Proof</h1>
+            <p class="subtext">This section will be built in the next step.</p>
+        </section>
+    </template>
+
+    <template id="tpl-404">
+        <section class="context-header">
+            <h1>Page Not Found</h1>
+            <p class="subtext">The page you are looking for does not exist.</p>
+        </section>
+    </template>
+
+    <script>
+        // Simple client-side router
+        const routes = {
+            '/': 'tpl-home',
+            '/dashboard': 'tpl-home',
+            '/saved': 'tpl-saved',
+            '/digest': 'tpl-digest',
+            '/settings': 'tpl-settings',
+            '/proof': 'tpl-proof'
+        };
+
+        const routeContainer = document.getElementById('route-container');
+        const navLinks = document.querySelectorAll('.nav-link');
+        const mobileMenuBtn = document.querySelector('.mobile-menu-btn');
+        const navLinksContainer = document.getElementById('nav-links');
+
+        function updateNav(path) {
+            // Map /dashboard to / in navigation to keep Dashboard active
+            const activePath = path === '/dashboard' ? '/' : path;
+
+            navLinks.forEach(link => {
+                const route = link.getAttribute('data-route');
+                if (route === activePath) {
+                    link.classList.add('active');
+                    link.setAttribute('aria-current', 'page');
+                } else {
+                    link.classList.remove('active');
+                    link.removeAttribute('aria-current');
+                }
+            });
+        }
+
+        function renderRoute(path) {
+            // Extract the pathname without query strings or hash
+            const urlPath = new URLContext(path).pathname;
+            const normalizedPath = urlPath === '' ? '/' : urlPath;
+
+            const templateId = routes[normalizedPath] || 'tpl-404';
+            const template = document.getElementById(templateId);
+
+            // Clear current content
+            routeContainer.innerHTML = '';
+
+            if (template) {
+                const clone = template.content.cloneNode(true);
+                routeContainer.appendChild(clone);
+            } else {
+                // Fallback for missing template even if mapped
+                const fallback = document.getElementById('tpl-404').content.cloneNode(true);
+                routeContainer.appendChild(fallback);
+            }
+
+            updateNav(normalizedPath);
+        }
+
+        // Helper to parse path correctly
+        class URLContext {
+            constructor(path) {
+                // Assuming base is http://localhost for relative path parsing
+                const url = new URL(path, 'http://localhost');
+                this.pathname = url.pathname;
+            }
+        }
+
+        function navigateTo(path) {
+            window.history.pushState({}, '', path);
+            renderRoute(path);
+        }
+
+        // Event listeners for navigation
+        document.body.addEventListener('click', e => {
+            if (e.target.matches('.nav-link')) {
+                e.preventDefault();
+                const path = e.target.getAttribute('href');
+                navigateTo(path);
+
+                // Close mobile menu if open
+                if (navLinksContainer.classList.contains('show')) {
+                    toggleMobileMenu();
+                }
+            }
+        });
+
+        // Handle back/forward buttons
+        window.addEventListener('popstate', () => {
+            renderRoute(window.location.pathname);
+        });
+
+        // Mobile menu toggle
+        function toggleMobileMenu() {
+            const isExpanded = mobileMenuBtn.getAttribute('aria-expanded') === 'true';
+            mobileMenuBtn.setAttribute('aria-expanded', !isExpanded);
+            navLinksContainer.classList.toggle('show');
+        }
+
+        mobileMenuBtn.addEventListener('click', toggleMobileMenu);
+
+        // Initial render based on current URL
+        renderRoute(window.location.pathname);
+    </script>
 </body>
+
 </html>
