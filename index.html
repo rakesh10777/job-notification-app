@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Design System - Job Notification App</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Merriweather:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- TOP BAR -->
+        <header class="top-bar">
+            <div class="top-bar-left">Job Notification App</div>
+            <div class="top-bar-center">Step 1 / 4</div>
+            <div class="top-bar-right">
+                <span class="badge badge-in-progress">In Progress</span>
+            </div>
+        </header>
+
+        <!-- CONTEXT HEADER -->
+        <section class="context-header">
+            <h1>Configure Job Alert Criteria</h1>
+            <p class="subtext">Define the parameters for the job search. We will monitor these specific roles and notify you immediately.</p>
+        </section>
+
+        <!-- MAIN LAYOUT -->
+        <main class="main-content">
+            <!-- PRIMARY WORKSPACE (70%) -->
+            <section class="primary-workspace">
+                <div class="card">
+                    <h2 class="card-title">Search Parameters</h2>
+                    <div class="form-group">
+                        <label for="job-title">Target Job Title</label>
+                        <input type="text" id="job-title" placeholder="e.g. Senior Frontend Engineer">
+                    </div>
+                    <div class="form-group">
+                        <label for="location">Location or Remote Policy</label>
+                        <input type="text" id="location" placeholder="e.g. New York, NY or Remote">
+                    </div>
+                    <div class="btn-group">
+                        <button class="btn btn-primary">Save Criteria</button>
+                        <button class="btn btn-secondary">Clear Fields</button>
+                    </div>
+                </div>
+
+                <!-- Example of Error State -->
+                <div class="state-message state-error">
+                    <h3>Missing Requirements</h3>
+                    <p>The location policy could not be parsed. Please enter a valid city and state, or simply type "Remote".</p>
+                </div>
+            </section>
+
+            <!-- SECONDARY PANEL (30%) -->
+            <aside class="secondary-panel">
+                <div class="card">
+                    <h2 class="card-title">How this works</h2>
+                    <p>We use exact matching to ensure you only get notified for jobs that meet your rigorous standards.</p>
+                    
+                    <div class="prompt-box">{
+  "role": "Frontend",
+  "level": "Senior",
+  "location": "Remote"
+}<button class="copy-btn">Copy</button></div>
+
+                    <!-- Example of Empty State in the panel -->
+                    <div class="state-empty">
+                        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="rgba(17,17,17,0.3)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-bottom: 24px;">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <line x1="12" y1="8" x2="12" y2="12"></line>
+                            <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                        </svg>
+                        <p>No recent matches found yet. We will update this panel once alerts are triggered.</p>
+                        <button class="btn btn-secondary" style="margin-top: 24px;">Test Integration</button>
+                    </div>
+                </div>
+            </aside>
+        </main>
+
+        <!-- PROOF FOOTER -->
+        <footer class="proof-footer">
+            <ul class="proof-checklist">
+                <li class="checked">UI Built</li>
+                <li>Logic Working</li>
+                <li>Test Passed</li>
+                <li>Deployed</li>
+            </ul>
+        </footer>
+    </div>
+</body>
+</html>
