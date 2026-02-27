@@ -65,10 +65,53 @@
         </section>
         <section class="primary-workspace"
             style="max-width: 1200px; margin: 0 auto; width: 100%; padding: 0 var(--space-24) var(--space-64) var(--space-24);">
-            <div class="state-empty"
-                style="border: 1px solid rgba(17,17,17,0.15); border-radius: var(--radius-common);">
-                <p>No jobs yet. In the next step, you will load a realistic dataset.</p>
+
+            <!-- Filter Bar -->
+            <div class="filter-bar">
+                <input type="text" id="filter-keyword" placeholder="Search title or company...">
+                <select id="filter-location">
+                    <option value="">All Locations</option>
+                    <option value="Bengaluru">Bengaluru</option>
+                    <option value="Hyderabad">Hyderabad</option>
+                    <option value="Pune">Pune</option>
+                    <option value="Chennai">Chennai</option>
+                    <option value="Mumbai">Mumbai</option>
+                    <option value="Gurugram">Gurugram</option>
+                    <option value="Noida">Noida</option>
+                    <option value="Delhi">Delhi</option>
+                </select>
+                <select id="filter-mode">
+                    <option value="">All Modes</option>
+                    <option value="Remote">Remote</option>
+                    <option value="Hybrid">Hybrid</option>
+                    <option value="Onsite">Onsite</option>
+                </select>
+                <select id="filter-experience">
+                    <option value="">Any Experience</option>
+                    <option value="Fresher">Fresher</option>
+                    <option value="0-1">0-1 Years</option>
+                    <option value="1-3">1-3 Years</option>
+                    <option value="3-5">3-5 Years</option>
+                </select>
+                <select id="filter-source">
+                    <option value="">All Sources</option>
+                    <option value="LinkedIn">LinkedIn</option>
+                    <option value="Naukri">Naukri</option>
+                    <option value="Indeed">Indeed</option>
+                </select>
+                <select id="sort-jobs">
+                    <option value="latest">Latest</option>
+                    <option value="oldest">Oldest</option>
+                </select>
             </div>
+
+            <div id="dashboard-content">
+                <div class="state-empty"
+                    style="border: 1px solid rgba(17,17,17,0.15); border-radius: var(--radius-common);">
+                    <p>Loading jobs...</p>
+                </div>
+            </div>
+
         </section>
     </template>
 
@@ -79,9 +122,11 @@
         </section>
         <section class="primary-workspace"
             style="max-width: 1200px; margin: 0 auto; width: 100%; padding: 0 var(--space-24) var(--space-64) var(--space-24);">
-            <div class="state-empty"
-                style="border: 1px solid rgba(17,17,17,0.15); border-radius: var(--radius-common);">
-                <p>No saved jobs to display yet.</p>
+            <div id="saved-content">
+                <div class="state-empty"
+                    style="border: 1px solid rgba(17,17,17,0.15); border-radius: var(--radius-common);">
+                    <p>No saved jobs to display yet.</p>
+                </div>
             </div>
         </section>
     </template>
@@ -153,7 +198,267 @@
         </section>
     </template>
 
-    <script>
+    <!-- Modal for Job Details -->
+    <div class="modal-overlay" id="job-modal">
+        <div class="modal-content">
+            <button class="modal-close" id="modal-close">&times;</button>
+            <h2 class="job-title" id="modal-title">Job Title</h2>
+            <div class="job-company" id="modal-company">Company Name</div>
+
+            <div class="job-meta">
+                <span class="job-meta-item">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                        <circle cx="12" cy="10" r="3"></circle>
+                    </svg>
+                    <span id="modal-location">Location</span>
+                </span>
+                <span class="job-meta-item">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+                        <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+                    </svg>
+                    <span id="modal-experience">Experience</span>
+                </span>
+                <span class="job-meta-item">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="12" y1="1" x2="12" y2="23"></line>
+                        <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+                    </svg>
+                    <span id="modal-salary">Salary</span>
+                </span>
+            </div>
+
+            <div style="margin-top: var(--space-24)">
+                <h3>Description</h3>
+                <p id="modal-description" style="margin-top: var(--space-8); opacity: 0.9;">Description goes here.</p>
+            </div>
+
+            <div style="margin-top: var(--space-24)">
+                <h3>Required Skills</h3>
+                <div class="modal-skills" id="modal-skills-list">
+                    <!-- Skills injected here -->
+                </div>
+            </div>
+
+            <div class="job-actions" style="margin-top: var(--space-40)">
+                <button class="btn btn-secondary" id="modal-save-btn">Save Job</button>
+                <a href="#" class="btn btn-primary" id="modal-apply-btn" target="_blank"
+                    style="text-decoration: none;">Apply Now</a>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import jobsData from './jobs.js';
+
+        let jobs = jobsData;
+        let savedJobIds = JSON.parse(localStorage.getItem('savedJobs')) || [];
+
+        // UI Helpers
+        function createJobCard(job, isSavedView = false) {
+            const isSaved = savedJobIds.includes(job.id);
+            const saveText = isSaved ? 'Saved' : 'Save';
+
+            return `
+                <div class="job-card" data-id="${job.id}">
+                    <div class="job-card-header">
+                        <div>
+                            <h3 class="job-title">${job.title}</h3>
+                            <div class="job-company">${job.company}</div>
+                        </div>
+                        <span class="job-badge job-source">${job.source}</span>
+                    </div>
+                    
+                    <div class="job-meta">
+                        <span class="job-meta-item">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+                            ${job.location} • ${job.mode}
+                        </span>
+                        <span class="job-meta-item">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg>
+                            ${job.experience}
+                        </span>
+                        <span class="job-meta-item">
+                            <span style="font-weight: 500;">${job.salaryRange}</span>
+                        </span>
+                    </div>
+
+                    <div style="margin-bottom: var(--space-16); font-size: 14px; opacity: 0.6;">
+                        Posted ${job.postedDaysAgo === 0 ? 'today' : job.postedDaysAgo + ' days ago'}
+                    </div>
+
+                    <div class="job-actions">
+                        <button class="btn btn-secondary action-view" data-id="${job.id}">View</button>
+                        ${!isSavedView ? `<button class="btn btn-secondary action-save ${isSaved ? 'saved' : ''}" data-id="${job.id}">${saveText}</button>` :
+                    `<button class="btn btn-secondary action-unsave" data-id="${job.id}">Remove</button>`}
+                        <a href="${job.applyUrl}" target="_blank" class="btn btn-primary" style="text-decoration:none; text-align:center;">Apply</a>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Feature: Render Dashboard
+        function renderDashboard() {
+            const container = document.getElementById('dashboard-content');
+            if (!container) return; // Not on dashboard
+
+            const keyword = document.getElementById('filter-keyword')?.value.toLowerCase() || '';
+            const location = document.getElementById('filter-location')?.value || '';
+            const mode = document.getElementById('filter-mode')?.value || '';
+            const exp = document.getElementById('filter-experience')?.value || '';
+            const source = document.getElementById('filter-source')?.value || '';
+            const sort = document.getElementById('sort-jobs')?.value || 'latest';
+
+            let filtered = jobs.filter(job => {
+                const matchKeyword = job.title.toLowerCase().includes(keyword) || job.company.toLowerCase().includes(keyword);
+                const matchLoc = location === '' || job.location === location;
+                const matchMode = mode === '' || job.mode === mode;
+                const matchExp = exp === '' || job.experience === exp;
+                const matchSource = source === '' || job.source === source;
+                return matchKeyword && matchLoc && matchMode && matchExp && matchSource;
+            });
+
+            if (sort === 'latest') {
+                filtered.sort((a, b) => a.postedDaysAgo - b.postedDaysAgo);
+            } else {
+                filtered.sort((a, b) => b.postedDaysAgo - a.postedDaysAgo);
+            }
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="state-empty" style="border: 1px solid rgba(17,17,17,0.15); border-radius: var(--radius-common);">
+                        <p>No jobs match your search.</p>
+                    </div>`;
+            } else {
+                container.innerHTML = `<div class="job-grid">${filtered.map(j => createJobCard(j)).join('')}</div>`;
+            }
+
+            attachCardListeners();
+        }
+
+        // Feature: Render Saved Jobs
+        function renderSaved() {
+            const container = document.getElementById('saved-content');
+            if (!container) return; // Not on saved page
+
+            const savedJobsList = jobs.filter(job => savedJobIds.includes(job.id));
+
+            if (savedJobsList.length === 0) {
+                container.innerHTML = `
+                    <div class="state-empty" style="border: 1px solid rgba(17,17,17,0.15); border-radius: var(--radius-common);">
+                        <p>No saved jobs to display yet. Browse the dashboard to find opportunities.</p>
+                    </div>`;
+            } else {
+                container.innerHTML = `<div class="job-grid">${savedJobsList.map(j => createJobCard(j, true)).join('')}</div>`;
+            }
+
+            attachCardListeners();
+        }
+
+        // Attach listeners to dynamically created cards
+        function attachCardListeners() {
+            document.querySelectorAll('.action-view').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const id = e.target.getAttribute('data-id');
+                    openModal(id);
+                });
+            });
+
+            document.querySelectorAll('.action-save').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const id = e.target.getAttribute('data-id');
+                    toggleSave(id, e.target);
+                });
+            });
+
+            document.querySelectorAll('.action-unsave').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const id = e.target.getAttribute('data-id');
+                    toggleSave(id);
+                    renderSaved(); // Re-render if on saved page
+                });
+            });
+        }
+
+        // Actions
+        function toggleSave(id, btnElement) {
+            if (savedJobIds.includes(id)) {
+                savedJobIds = savedJobIds.filter(savedId => savedId !== id);
+                if (btnElement) {
+                    btnElement.textContent = 'Save';
+                    btnElement.classList.remove('saved');
+                }
+            } else {
+                savedJobIds.push(id);
+                if (btnElement) {
+                    btnElement.textContent = 'Saved';
+                    btnElement.classList.add('saved');
+                }
+            }
+            localStorage.setItem('savedJobs', JSON.stringify(savedJobIds));
+        }
+
+        // Modal Logic
+        const modal = document.getElementById('job-modal');
+        const modalClose = document.getElementById('modal-close');
+
+        function openModal(id) {
+            const job = jobs.find(j => j.id === id);
+            if (!job) return;
+
+            document.getElementById('modal-title').textContent = job.title;
+            document.getElementById('modal-company').textContent = job.company;
+            document.getElementById('modal-location').textContent = `${job.location} • ${job.mode}`;
+            document.getElementById('modal-experience').textContent = job.experience;
+            document.getElementById('modal-salary').textContent = job.salaryRange;
+            document.getElementById('modal-description').textContent = job.description;
+
+            document.getElementById('modal-skills-list').innerHTML = job.skills.map(s => `<span class="modal-skill">${s}</span>`).join('');
+
+            document.getElementById('modal-apply-btn').href = job.applyUrl;
+
+            const saveBtn = document.getElementById('modal-save-btn');
+            saveBtn.textContent = savedJobIds.includes(job.id) ? 'Saved' : 'Save Job';
+            saveBtn.onclick = () => {
+                toggleSave(job.id);
+                saveBtn.textContent = savedJobIds.includes(job.id) ? 'Saved' : 'Save Job';
+                // Trigger re-render beneath layer
+                const currentPath = new URL(window.location.href).pathname;
+                if (currentPath === '/dashboard') renderDashboard();
+                if (currentPath === '/saved') renderSaved();
+            };
+
+            modal.classList.add('active');
+        }
+
+        if (modalClose) {
+            modalClose.addEventListener('click', () => {
+                modal.classList.remove('active');
+            });
+        }
+
+        if (modal) {
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) {
+                    modal.classList.remove('active');
+                }
+            });
+        }
+
+        // Hook up filters
+        document.body.addEventListener('change', e => {
+            if (['filter-keyword', 'filter-location', 'filter-mode', 'filter-experience', 'filter-source', 'sort-jobs'].includes(e.target.id)) {
+                renderDashboard();
+            }
+        });
+
+        document.body.addEventListener('keyup', e => {
+            if (e.target.id === 'filter-keyword') {
+                renderDashboard();
+            }
+        });
+
         // Simple client-side router
         const routes = {
             '/': 'tpl-landing',
@@ -196,6 +501,10 @@
             if (template) {
                 const clone = template.content.cloneNode(true);
                 routeContainer.appendChild(clone);
+
+                // Initialize specific views
+                if (normalizedPath === '/dashboard') renderDashboard();
+                if (normalizedPath === '/saved') renderSaved();
             } else {
                 // Fallback for missing template even if mapped
                 const fallback = document.getElementById('tpl-404').content.cloneNode(true);
