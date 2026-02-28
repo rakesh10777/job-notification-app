@@ -66,6 +66,13 @@
         <section class="primary-workspace"
             style="max-width: 1200px; margin: 0 auto; width: 100%; padding: 0 var(--space-24) var(--space-64) var(--space-24);">
 
+            <div id="pref-banner"
+                style="display: none; background: rgba(17,17,17,0.05); padding: var(--space-16); border-radius: var(--radius-common); margin-bottom: var(--space-24); border-left: 4px solid var(--color-warning);">
+                <strong style="font-weight: 600;">Notice:</strong> Set your preferences to activate intelligent
+                matching. <a href="/settings" class="nav-link" data-route="/settings"
+                    style="color: var(--color-accent); font-weight: 500;">Go to Settings</a>
+            </div>
+
             <!-- Filter Bar -->
             <div class="filter-bar">
                 <input type="text" id="filter-keyword" placeholder="Search title or company...">
@@ -102,7 +109,17 @@
                 <select id="sort-jobs">
                     <option value="latest">Latest</option>
                     <option value="oldest">Oldest</option>
+                    <option value="match_desc">Match Score (descending)</option>
+                    <option value="salary_desc">Salary (descending)</option>
                 </select>
+
+                <div id="threshold-toggle-container"
+                    style="width: 100%; display: none; align-items: center; gap: 8px; margin-top: 8px;">
+                    <input type="checkbox" id="filter-threshold"
+                        style="width: auto; height: 16px; margin: 0; cursor: pointer;">
+                    <label for="filter-threshold" style="font-size: 14px; font-weight: 500; cursor: pointer;">Show only
+                        jobs above my threshold</label>
+                </div>
             </div>
 
             <div id="dashboard-content">
@@ -154,25 +171,65 @@
             style="max-width: 1200px; margin: 0 auto; width: 100%; padding: 0 var(--space-24) var(--space-64) var(--space-24);">
             <div class="card" style="max-width: 720px;">
                 <h2 class="card-title">Preferences</h2>
-                <div class="form-group">
-                    <label>Role Keywords</label>
-                    <input type="text" placeholder="e.g. React, Node, Frontend">
-                </div>
-                <div class="form-group">
-                    <label>Preferred Locations</label>
-                    <input type="text" placeholder="e.g. New York, London">
-                </div>
-                <div class="form-group">
-                    <label>Mode</label>
-                    <input type="text" placeholder="Remote / Hybrid / Onsite">
-                </div>
-                <div class="form-group">
-                    <label>Experience Level</label>
-                    <input type="text" placeholder="e.g. Senior, Lead">
-                </div>
-                <div class="btn-group">
-                    <button class="btn btn-primary">Save Preferences</button>
-                </div>
+                <form id="preferences-form">
+                    <div class="form-group">
+                        <label>Role Keywords (comma-separated)</label>
+                        <input type="text" id="pref-roles" placeholder="e.g. React, Node, Frontend">
+                    </div>
+                    <div class="form-group">
+                        <label>Preferred Locations (Ctrl/Cmd click for multiple)</label>
+                        <select id="pref-locations" multiple size="5" style="height: auto; padding: 8px;">
+                            <option value="Bengaluru">Bengaluru</option>
+                            <option value="Hyderabad">Hyderabad</option>
+                            <option value="Pune">Pune</option>
+                            <option value="Chennai">Chennai</option>
+                            <option value="Mumbai">Mumbai</option>
+                            <option value="Gurugram">Gurugram</option>
+                            <option value="Noida">Noida</option>
+                            <option value="Delhi">Delhi</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Preferred Mode</label>
+                        <div style="display: flex; gap: var(--space-16);">
+                            <label style="display:inline-flex; align-items:center; opacity:1;"><input type="checkbox"
+                                    name="pref-mode" value="Remote" style="width:auto; margin-right:8px;">
+                                Remote</label>
+                            <label style="display:inline-flex; align-items:center; opacity:1;"><input type="checkbox"
+                                    name="pref-mode" value="Hybrid" style="width:auto; margin-right:8px;">
+                                Hybrid</label>
+                            <label style="display:inline-flex; align-items:center; opacity:1;"><input type="checkbox"
+                                    name="pref-mode" value="Onsite" style="width:auto; margin-right:8px;">
+                                Onsite</label>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Experience Level</label>
+                        <select id="pref-experience">
+                            <option value="">Any Experience</option>
+                            <option value="Fresher">Fresher</option>
+                            <option value="0-1">0-1 Years</option>
+                            <option value="1-3">1-3 Years</option>
+                            <option value="3-5">3-5 Years</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Your Skills (comma-separated)</label>
+                        <input type="text" id="pref-skills" placeholder="e.g. JavaScript, React, CSS">
+                    </div>
+                    <div class="form-group">
+                        <label>Minimum Match Score Threshold: <span id="pref-score-val"
+                                style="font-weight: 600;">40</span></label>
+                        <input type="range" id="pref-score" min="0" max="100" value="40"
+                            style="width:100%; cursor: pointer;">
+                    </div>
+                    <div class="btn-group" style="display: flex; align-items: center; gap: 16px;">
+                        <button type="submit" class="btn btn-primary">Save Preferences</button>
+                        <span id="save-status"
+                            style="color: var(--color-success); font-weight: 500; opacity: 0; transition: opacity 0.3s;">Saved
+                            Successfully!</span>
+                    </div>
+                </form>
             </div>
         </section>
     </template>
@@ -254,11 +311,69 @@
 
         let jobs = jobsData;
         let savedJobIds = JSON.parse(localStorage.getItem('savedJobs')) || [];
+        let userPrefs = JSON.parse(localStorage.getItem('jobTrackerPreferences')) || null;
+
+        function getSalaryValue(salaryStr) {
+            let max = 0;
+            const numbers = [...salaryStr.matchAll(/(\d+(?:\.\d+)?)/g)].map(m => parseFloat(m[1]));
+            if (numbers.length > 0) {
+                let highest = Math.max(...numbers);
+                if (salaryStr.toLowerCase().includes('lpa')) max = highest * 100000;
+                else if (salaryStr.toLowerCase().includes('k')) max = highest * 1000 * 12;
+                else max = highest;
+            }
+            return max;
+        }
+
+        function computeMatchScore(job, prefs) {
+            if (!prefs) return { score: 0, show: false };
+            let score = 0;
+            const pRoles = (prefs.roleKeywords || '').split(',').map(k => k.trim().toLowerCase()).filter(k => k);
+            const pLocs = prefs.preferredLocations || [];
+            const pModes = prefs.preferredMode || [];
+            const pExp = prefs.experienceLevel;
+            const pSkills = (prefs.skills || '').split(',').map(s => s.trim().toLowerCase()).filter(s => s);
+
+            const jTitle = job.title.toLowerCase();
+            const jDesc = job.description.toLowerCase();
+            const jSkills = job.skills.map(s => s.toLowerCase());
+
+            if (pRoles.some(r => jTitle.includes(r))) score += 25;
+            if (pRoles.some(r => jDesc.includes(r))) score += 15;
+            if (pLocs.includes(job.location)) score += 15;
+            if (pModes.includes(job.mode)) score += 10;
+            if (pExp && job.experience === pExp) score += 10;
+            if (pSkills.some(s => jSkills.includes(s))) score += 15;
+            if (job.postedDaysAgo <= 2) score += 5;
+            if (job.source.toLowerCase() === 'linkedin') score += 5;
+
+            return { score: Math.min(score, 100), show: true };
+        }
+
+        function assignJobStats() {
+            jobs.forEach(job => {
+                const matchData = computeMatchScore(job, userPrefs);
+                job._computedScore = matchData.score;
+                job._hasScore = matchData.show;
+                job._computedSalary = getSalaryValue(job.salaryRange);
+            });
+        }
+        assignJobStats();
 
         // UI Helpers
         function createJobCard(job, isSavedView = false) {
             const isSaved = savedJobIds.includes(job.id);
             const saveText = isSaved ? 'Saved' : 'Save';
+
+            let badgeHtml = '';
+            if (job._hasScore) {
+                let badgeClass = 'score-neutral';
+                if (job._computedScore >= 80) badgeClass = 'score-good';
+                else if (job._computedScore >= 60) badgeClass = 'score-ok';
+                else if (job._computedScore < 40) badgeClass = 'score-bad';
+
+                badgeHtml = `<span class="job-badge ${badgeClass}" style="margin-right: 8px;">Match: ${job._computedScore}%</span>`;
+            }
 
             return `
                 <div class="job-card" data-id="${job.id}">
@@ -267,7 +382,10 @@
                             <h3 class="job-title">${job.title}</h3>
                             <div class="job-company">${job.company}</div>
                         </div>
-                        <span class="job-badge job-source">${job.source}</span>
+                        <div>
+                            ${badgeHtml}
+                            <span class="job-badge job-source">${job.source}</span>
+                        </div>
                     </div>
                     
                     <div class="job-meta">
@@ -303,12 +421,25 @@
             const container = document.getElementById('dashboard-content');
             if (!container) return; // Not on dashboard
 
+            const banner = document.getElementById('pref-banner');
+            const toggleContainer = document.getElementById('threshold-toggle-container');
+            const thresholdToggle = document.getElementById('filter-threshold');
+
+            if (!userPrefs) {
+                if (banner) banner.style.display = 'block';
+                if (toggleContainer) toggleContainer.style.display = 'none';
+            } else {
+                if (banner) banner.style.display = 'none';
+                if (toggleContainer) toggleContainer.style.display = 'flex';
+            }
+
             const keyword = document.getElementById('filter-keyword')?.value.toLowerCase() || '';
             const location = document.getElementById('filter-location')?.value || '';
             const mode = document.getElementById('filter-mode')?.value || '';
             const exp = document.getElementById('filter-experience')?.value || '';
             const source = document.getElementById('filter-source')?.value || '';
             const sort = document.getElementById('sort-jobs')?.value || 'latest';
+            const onlyMatches = thresholdToggle?.checked || false;
 
             let filtered = jobs.filter(job => {
                 const matchKeyword = job.title.toLowerCase().includes(keyword) || job.company.toLowerCase().includes(keyword);
@@ -316,19 +447,29 @@
                 const matchMode = mode === '' || job.mode === mode;
                 const matchExp = exp === '' || job.experience === exp;
                 const matchSource = source === '' || job.source === source;
-                return matchKeyword && matchLoc && matchMode && matchExp && matchSource;
+
+                let passesThreshold = true;
+                if (onlyMatches && userPrefs) {
+                    passesThreshold = job._computedScore >= (userPrefs.minMatchScore || 0);
+                }
+
+                return matchKeyword && matchLoc && matchMode && matchExp && matchSource && passesThreshold;
             });
 
             if (sort === 'latest') {
                 filtered.sort((a, b) => a.postedDaysAgo - b.postedDaysAgo);
-            } else {
+            } else if (sort === 'oldest') {
                 filtered.sort((a, b) => b.postedDaysAgo - a.postedDaysAgo);
+            } else if (sort === 'match_desc') {
+                filtered.sort((a, b) => b._computedScore - a._computedScore);
+            } else if (sort === 'salary_desc') {
+                filtered.sort((a, b) => b._computedSalary - a._computedSalary);
             }
 
             if (filtered.length === 0) {
                 container.innerHTML = `
                     <div class="state-empty" style="border: 1px solid rgba(17,17,17,0.15); border-radius: var(--radius-common);">
-                        <p>No jobs match your search.</p>
+                        <p>No roles match your criteria. Adjust filters or lower threshold.</p>
                     </div>`;
             } else {
                 container.innerHTML = `<div class="job-grid">${filtered.map(j => createJobCard(j)).join('')}</div>`;
@@ -448,7 +589,7 @@
 
         // Hook up filters
         document.body.addEventListener('change', e => {
-            if (['filter-keyword', 'filter-location', 'filter-mode', 'filter-experience', 'filter-source', 'sort-jobs'].includes(e.target.id)) {
+            if (['filter-keyword', 'filter-location', 'filter-mode', 'filter-experience', 'filter-source', 'sort-jobs', 'filter-threshold'].includes(e.target.id)) {
                 renderDashboard();
             }
         });
@@ -505,6 +646,7 @@
                 // Initialize specific views
                 if (normalizedPath === '/dashboard') renderDashboard();
                 if (normalizedPath === '/saved') renderSaved();
+                if (normalizedPath === '/settings') initializeSettings();
             } else {
                 // Fallback for missing template even if mapped
                 const fallback = document.getElementById('tpl-404').content.cloneNode(true);
@@ -541,6 +683,58 @@
                 }
             }
         });
+
+        function initializeSettings() {
+            const form = document.getElementById('preferences-form');
+            if (!form) return;
+
+            const rRoles = document.getElementById('pref-roles');
+            const rLocs = document.getElementById('pref-locations');
+            const rModes = document.getElementsByName('pref-mode');
+            const rExp = document.getElementById('pref-experience');
+            const rSkills = document.getElementById('pref-skills');
+            const rScore = document.getElementById('pref-score');
+            const rScoreVal = document.getElementById('pref-score-val');
+
+            rScore.addEventListener('input', e => { rScoreVal.textContent = e.target.value; });
+
+            if (userPrefs) {
+                rRoles.value = userPrefs.roleKeywords || '';
+                if (userPrefs.preferredLocations) {
+                    Array.from(rLocs.options).forEach(opt => {
+                        opt.selected = userPrefs.preferredLocations.includes(opt.value);
+                    });
+                }
+                if (userPrefs.preferredMode) {
+                    rModes.forEach(cb => {
+                        cb.checked = userPrefs.preferredMode.includes(cb.value);
+                    });
+                }
+                rExp.value = userPrefs.experienceLevel || '';
+                rSkills.value = userPrefs.skills || '';
+                rScore.value = userPrefs.minMatchScore || 40;
+                rScoreVal.textContent = rScore.value;
+            }
+
+            form.addEventListener('submit', e => {
+                e.preventDefault();
+                userPrefs = {
+                    roleKeywords: rRoles.value,
+                    preferredLocations: Array.from(rLocs.selectedOptions).map(o => o.value),
+                    preferredMode: Array.from(rModes).filter(cb => cb.checked).map(cb => cb.value),
+                    experienceLevel: rExp.value,
+                    skills: rSkills.value,
+                    minMatchScore: parseInt(rScore.value, 10)
+                };
+                localStorage.setItem('jobTrackerPreferences', JSON.stringify(userPrefs));
+                // Recompute scores immediately
+                assignJobStats();
+
+                const status = document.getElementById('save-status');
+                status.style.opacity = 1;
+                setTimeout(() => status.style.opacity = 0, 2000);
+            });
+        }
 
         // Handle back/forward buttons
         window.addEventListener('popstate', () => {
