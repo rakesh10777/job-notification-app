@@ -106,6 +106,13 @@
                     <option value="Naukri">Naukri</option>
                     <option value="Indeed">Indeed</option>
                 </select>
+                <select id="filter-status">
+                    <option value="">All Statuses</option>
+                    <option value="Not Applied">Not Applied</option>
+                    <option value="Applied">Applied</option>
+                    <option value="Rejected">Rejected</option>
+                    <option value="Selected">Selected</option>
+                </select>
                 <select id="sort-jobs">
                     <option value="latest">Latest</option>
                     <option value="oldest">Oldest</option>
@@ -309,6 +316,30 @@
         let jobs = jobsData;
         let savedJobIds = JSON.parse(localStorage.getItem('savedJobs')) || [];
         let userPrefs = JSON.parse(localStorage.getItem('jobTrackerPreferences')) || null;
+        let jobTrackerStatus = JSON.parse(localStorage.getItem('jobTrackerStatus')) || {};
+        let jobTrackerStatusLog = JSON.parse(localStorage.getItem('jobTrackerStatusLog')) || [];
+
+        function showToast(message) {
+            let toastContainer = document.getElementById('toast-container');
+            if (!toastContainer) {
+                toastContainer = document.createElement('div');
+                toastContainer.id = 'toast-container';
+                document.body.appendChild(toastContainer);
+            }
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.textContent = message;
+            toastContainer.appendChild(toast);
+
+            // Trigger reflow for animation
+            void toast.offsetWidth;
+            toast.classList.add('show');
+
+            setTimeout(() => {
+                toast.classList.remove('show');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
 
         function getSalaryValue(salaryStr) {
             let max = 0;
@@ -372,6 +403,18 @@
                 badgeHtml = `<span class="job-badge ${badgeClass}" style="margin-right: 8px;">Match: ${job._computedScore}%</span>`;
             }
 
+            const currentStatus = jobTrackerStatus[job.id] || 'Not Applied';
+
+            const btnClass = (status) => {
+                if (status === currentStatus) {
+                    if (status === 'Not Applied') return 'status-neutral active';
+                    if (status === 'Applied') return 'status-blue active';
+                    if (status === 'Rejected') return 'status-red active';
+                    if (status === 'Selected') return 'status-green active';
+                }
+                return '';
+            };
+
             return `
                 <div class="job-card" data-id="${job.id}">
                     <div class="job-card-header">
@@ -401,6 +444,13 @@
 
                     <div style="margin-bottom: var(--space-16); font-size: 14px; opacity: 0.6;">
                         Posted ${job.postedDaysAgo === 0 ? 'today' : job.postedDaysAgo + ' days ago'}
+                    </div>
+
+                    <div class="status-btn-group" style="margin-bottom: var(--space-16);">
+                        <button class="btn-status ${btnClass('Not Applied')}" data-id="${job.id}" data-status="Not Applied">Not Applied</button>
+                        <button class="btn-status ${btnClass('Applied')}" data-id="${job.id}" data-status="Applied">Applied</button>
+                        <button class="btn-status ${btnClass('Rejected')}" data-id="${job.id}" data-status="Rejected">Rejected</button>
+                        <button class="btn-status ${btnClass('Selected')}" data-id="${job.id}" data-status="Selected">Selected</button>
                     </div>
 
                     <div class="job-actions">
@@ -435,6 +485,7 @@
             const mode = document.getElementById('filter-mode')?.value || '';
             const exp = document.getElementById('filter-experience')?.value || '';
             const source = document.getElementById('filter-source')?.value || '';
+            const statusFilter = document.getElementById('filter-status')?.value || '';
             const sort = document.getElementById('sort-jobs')?.value || 'latest';
             const onlyMatches = thresholdToggle?.checked || false;
 
@@ -445,12 +496,15 @@
                 const matchExp = exp === '' || job.experience === exp;
                 const matchSource = source === '' || job.source === source;
 
+                const jobStatus = jobTrackerStatus[job.id] || 'Not Applied';
+                const matchStatus = statusFilter === '' || jobStatus === statusFilter;
+
                 let passesThreshold = true;
                 if (onlyMatches && userPrefs) {
                     passesThreshold = job._computedScore >= (userPrefs.minMatchScore || 0);
                 }
 
-                return matchKeyword && matchLoc && matchMode && matchExp && matchSource && passesThreshold;
+                return matchKeyword && matchLoc && matchMode && matchExp && matchSource && matchStatus && passesThreshold;
             });
 
             if (sort === 'latest') {
@@ -515,6 +569,41 @@
                     const id = e.target.getAttribute('data-id');
                     toggleSave(id);
                     renderSaved(); // Re-render if on saved page
+                });
+            });
+
+            // Status Buttons
+            document.querySelectorAll('.btn-status').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const id = e.target.getAttribute('data-id');
+                    const newStatus = e.target.getAttribute('data-status');
+                    const oldStatus = jobTrackerStatus[id] || 'Not Applied';
+
+                    if (oldStatus !== newStatus) {
+                        jobTrackerStatus[id] = newStatus;
+                        localStorage.setItem('jobTrackerStatus', JSON.stringify(jobTrackerStatus));
+
+                        if (newStatus !== 'Not Applied') {
+                            const job = jobs.find(j => j.id === id);
+                            jobTrackerStatusLog.unshift({
+                                jobId: id,
+                                title: job ? job.title : 'Unknown Job',
+                                company: job ? job.company : 'Unknown Company',
+                                status: newStatus,
+                                timestamp: new Date().toISOString()
+                            });
+                            // Keep only last 50 logs
+                            if (jobTrackerStatusLog.length > 50) jobTrackerStatusLog = jobTrackerStatusLog.slice(0, 50);
+                            localStorage.setItem('jobTrackerStatusLog', JSON.stringify(jobTrackerStatusLog));
+
+                            showToast(`Status updated: ${newStatus}`);
+                        }
+
+                        // Re-render to update UI and filters
+                        const currentPath = new URL(window.location.href).pathname;
+                        if (currentPath === '/dashboard' || currentPath === '/') renderDashboard();
+                        if (currentPath === '/saved') renderSaved();
+                    }
                 });
             });
         }
@@ -586,7 +675,7 @@
 
         // Hook up filters
         document.body.addEventListener('change', e => {
-            if (['filter-keyword', 'filter-location', 'filter-mode', 'filter-experience', 'filter-source', 'sort-jobs', 'filter-threshold'].includes(e.target.id)) {
+            if (['filter-keyword', 'filter-location', 'filter-mode', 'filter-experience', 'filter-source', 'sort-jobs', 'filter-threshold', 'filter-status'].includes(e.target.id)) {
                 renderDashboard();
             }
         });
@@ -663,6 +752,11 @@
                     <button id="btn-copy-digest" class="btn btn-secondary">Copy Digest to Clipboard</button>
                     <button id="btn-email-draft" class="btn btn-primary">Create Email Draft</button>
                 </div>
+                
+                <div style="margin-top: var(--space-40); max-width: 720px; margin-left: auto; margin-right: auto;">
+                    <h3 style="margin-bottom: var(--space-16); padding-bottom: var(--space-8); border-bottom: 1px solid rgba(17,17,17,0.1);">Recent Status Updates</h3>
+                    ${renderStatusLogs()}
+                </div>
             `;
 
             document.getElementById('btn-copy-digest').addEventListener('click', () => {
@@ -685,6 +779,38 @@
                 const mailtoLink = `mailto:?subject=${encodeURIComponent('My 9AM Job Digest')}&body=${encodeURIComponent(plainText)}`;
                 window.location.href = mailtoLink;
             });
+        }
+
+        function renderStatusLogs() {
+            if (!jobTrackerStatusLog || jobTrackerStatusLog.length === 0) {
+                return `<p style="opacity: 0.6; font-size: 14px;">No recent status updates.</p>`;
+            }
+
+            // Show only last 10 logs in digest
+            const recentLogs = jobTrackerStatusLog.slice(0, 10);
+            return `<div style="display: flex; flex-direction: column; gap: 12px;">
+                ${recentLogs.map(log => {
+                const date = new Date(log.timestamp);
+                const formattedDate = `${date.toLocaleDateString()} ${date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+
+                let statusColor = 'var(--text-color)';
+                if (log.status === 'Applied') statusColor = 'var(--color-info, #2196F3)';
+                if (log.status === 'Rejected') statusColor = 'var(--color-accent)';
+                if (log.status === 'Selected') statusColor = 'var(--color-success)';
+
+                return `
+                    <div style="padding: 12px; border: 1px solid rgba(17,17,17,0.1); border-radius: var(--radius-common); background: #fff; display: flex; justify-content: space-between; align-items: center;">
+                        <div>
+                            <div style="font-weight: 500;">${log.title}</div>
+                            <div style="font-size: 13px; opacity: 0.7;">${log.company}</div>
+                        </div>
+                        <div style="text-align: right;">
+                            <div style="font-weight: 500; font-size: 14px; color: ${statusColor};">${log.status}</div>
+                            <div style="font-size: 12px; opacity: 0.5;">${formattedDate}</div>
+                        </div>
+                    </div>`;
+            }).join('')}
+            </div>`;
         }
 
         function initializeDigest() {

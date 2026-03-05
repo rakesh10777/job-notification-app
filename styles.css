@@ -505,6 +505,94 @@ input::placeholder {
   opacity: 0.6;
 }
 
+/* Status Buttons */
+.status-btn-group {
+  display: flex;
+  gap: var(--space-8);
+  flex-wrap: wrap;
+}
+
+.btn-status {
+  padding: 4px 12px;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  border-radius: 16px;
+  border: 1px solid rgba(17, 17, 17, 0.15);
+  background-color: transparent;
+  color: var(--color-text);
+  cursor: pointer;
+  transition: all var(--transition-speed);
+  opacity: 0.6;
+}
+
+.btn-status:hover {
+  opacity: 0.8;
+  background-color: rgba(17, 17, 17, 0.05);
+}
+
+.btn-status.active {
+  opacity: 1;
+  border-color: transparent;
+  color: white;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.btn-status.status-neutral.active {
+  background-color: #757575;
+  /* Neutral */
+}
+
+.btn-status.status-blue.active {
+  background-color: #2196F3;
+  /* Applied */
+}
+
+.btn-status.status-red.active {
+  background-color: var(--color-accent);
+  /* Rejected */
+}
+
+.btn-status.status-green.active {
+  background-color: var(--color-success);
+  /* Selected */
+}
+
+/* Toast Notification System */
+#toast-container {
+  position: fixed;
+  bottom: var(--space-24);
+  right: var(--space-24);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  z-index: 9999;
+  pointer-events: none;
+  /* Let clicks pass through */
+}
+
+.toast {
+  background-color: rgba(17, 17, 17, 0.95);
+  color: #fff;
+  padding: 12px var(--space-24);
+  border-radius: var(--radius-common);
+  font-size: 14px;
+  font-weight: 500;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transform: translateX(120%);
+  opacity: 0;
+  transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.3s ease-out;
+  pointer-events: auto;
+  /* Allow clicking on toast if needed */
+}
+
+.toast.show {
+  transform: translateX(0);
+  opacity: 1;
+}
+
 /* Proof Footer */
 .proof-footer {
   margin-top: auto;
