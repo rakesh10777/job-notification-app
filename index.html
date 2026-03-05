@@ -259,6 +259,51 @@
         </section>
     </template>
 
+    <template id="tpl-test-checklist">
+        <section class="context-header">
+            <h1>System Verification</h1>
+            <p class="subtext">Verify all core features are functioning correctly before shipping.</p>
+        </section>
+        <section class="primary-workspace"
+            style="max-width: 800px; margin: 0 auto; width: 100%; padding: 0 var(--space-24) var(--space-64) var(--space-24);">
+            <div class="card">
+                <div
+                    style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-24); padding-bottom: var(--space-16); border-bottom: 1px solid rgba(17,17,17,0.1);">
+                    <h2 style="margin: 0;">Tests Passed: <span id="test-score-display">0 / 10</span></h2>
+                    <button class="btn btn-secondary" id="btn-reset-tests"
+                        style="padding: 8px 16px; font-size: 14px;">Reset Test Status</button>
+                </div>
+
+                <p id="test-warning-display"
+                    style="color: var(--color-warning); font-weight: 500; font-size: 14px; margin-bottom: var(--space-24);">
+                    Resolve all issues before shipping.</p>
+
+                <div id="test-list-container" style="display: flex; flex-direction: column; gap: var(--space-12);">
+                    <!-- Checkboxes injected by JS -->
+                </div>
+
+                <div
+                    style="margin-top: var(--space-32); padding-top: var(--space-24); border-top: 1px solid rgba(17,17,17,0.1); text-align: right;">
+                    <a href="/jt/08-ship" class="btn btn-primary nav-link" data-route="/jt/08-ship"
+                        style="text-decoration:none;">Proceed to Ship</a>
+                </div>
+            </div>
+        </section>
+    </template>
+
+    <template id="tpl-ship-lock">
+        <section class="context-header" style="text-align: center; padding-top: var(--space-64);">
+            <h1>Deployment Center</h1>
+        </section>
+        <section class="primary-workspace"
+            style="max-width: 800px; margin: 0 auto; width: 100%; padding: 0 var(--space-24) var(--space-64) var(--space-24);">
+            <div id="ship-lock-container" class="card"
+                style="text-align: center; padding: var(--space-64) var(--space-24);">
+                <!-- Dynamic Content injected here depending on lock state -->
+            </div>
+        </section>
+    </template>
+
     <!-- Modal for Job Details -->
     <div class="modal-overlay" id="job-modal">
         <div class="modal-content">
@@ -859,7 +904,9 @@
             '/saved': 'tpl-saved',
             '/digest': 'tpl-digest',
             '/settings': 'tpl-settings',
-            '/proof': 'tpl-proof'
+            '/proof': 'tpl-proof',
+            '/jt/07-test': 'tpl-test-checklist',
+            '/jt/08-ship': 'tpl-ship-lock'
         };
 
         const routeContainer = document.getElementById('route-container');
@@ -900,6 +947,8 @@
                 if (normalizedPath === '/saved') renderSaved();
                 if (normalizedPath === '/digest') initializeDigest();
                 if (normalizedPath === '/settings') initializeSettings();
+                if (normalizedPath === '/jt/07-test') initializeTestChecklist();
+                if (normalizedPath === '/jt/08-ship') initializeShipLock();
             } else {
                 // Fallback for missing template even if mapped
                 const fallback = document.getElementById('tpl-404').content.cloneNode(true);
@@ -987,6 +1036,126 @@
                 status.style.opacity = 1;
                 setTimeout(() => status.style.opacity = 0, 2000);
             });
+        }
+
+        // FEATURE: JT/07-TEST and JT/08-SHIP
+        const testItems = [
+            { id: "test-1", label: "Preferences persist after refresh", tip: "How to test: Change settings, refresh, verify they stay." },
+            { id: "test-2", label: "Match score calculates correctly", tip: "How to test: Verify score logic correlates to keyword overlaps." },
+            { id: "test-3", label: "\"Show only matches\" toggle works", tip: "How to test: Set threshold to 80, toggle checkbox on Dashboard." },
+            { id: "test-4", label: "Save job persists after refresh", tip: "How to test: Save a job, refresh page, check /saved view." },
+            { id: "test-5", label: "Apply opens in new tab", tip: "How to test: Click apply button on a job card, ensure target='_blank'." },
+            { id: "test-6", label: "Status update persists after refresh", tip: "How to test: Tap 'Applied' on a job, refresh page." },
+            { id: "test-7", label: "Status filter works correctly", tip: "How to test: Filter dashboard by 'Applied', verify list shrinks." },
+            { id: "test-8", label: "Digest generates top 10 by score", tip: "How to test: Click Generate Digest, verify top matches max out at length 10." },
+            { id: "test-9", label: "Digest persists for the day", tip: "How to test: Generate digest, refresh page, verify digest still rendered." },
+            { id: "test-10", label: "No console errors on main pages", tip: "How to test: Open console window on all routes." }
+        ];
+
+        function getJobTrackerTestStatus() {
+            let data = localStorage.getItem('jobTrackerTestStatus');
+            if (!data) return {};
+            try { return JSON.parse(data); } catch (e) { return {}; }
+        }
+
+        function setJobTrackerTestStatus(data) {
+            localStorage.setItem('jobTrackerTestStatus', JSON.stringify(data));
+        }
+
+        function initializeTestChecklist() {
+            const container = document.getElementById('test-list-container');
+            const scoreDisplay = document.getElementById('test-score-display');
+            const warningDisplay = document.getElementById('test-warning-display');
+            const btnReset = document.getElementById('btn-reset-tests');
+
+            if (!container) return;
+
+            let currentStatus = getJobTrackerTestStatus();
+
+            function updateScore() {
+                const passedCount = testItems.filter(t => currentStatus[t.id]).length;
+                scoreDisplay.textContent = `${passedCount} / 10`;
+
+                if (passedCount < 10) {
+                    warningDisplay.style.display = 'block';
+                    scoreDisplay.style.color = 'var(--color-text)';
+                } else {
+                    warningDisplay.style.display = 'none';
+                    scoreDisplay.style.color = 'var(--color-success)';
+                }
+            }
+
+            container.innerHTML = testItems.map(item => {
+                const checkedStr = currentStatus[item.id] ? 'checked' : '';
+                return `
+                <label style="display: flex; align-items: flex-start; gap: 12px; padding: 12px; background: rgba(17,17,17,0.02); border-radius: var(--radius-common); border: 1px solid rgba(17,17,17,0.05); cursor: pointer; margin-bottom: 0;">
+                    <input type="checkbox" id="${item.id}" class="test-checkbox" ${checkedStr} style="margin-top: 4px; width: 16px; height: 16px; cursor: pointer;">
+                    <div style="flex: 1;">
+                        <span style="font-weight: 500; font-size: 16px;">${item.label}</span>
+                        <div style="font-size: 12px; opacity: 0.6; margin-top: 4px;">${item.tip}</div>
+                    </div>
+                </label>
+                `;
+            }).join('');
+
+            updateScore();
+
+            // Event Listeners for checkboxes
+            document.querySelectorAll('.test-checkbox').forEach(cb => {
+                cb.addEventListener('change', (e) => {
+                    currentStatus[e.target.id] = e.target.checked;
+                    setJobTrackerTestStatus(currentStatus);
+                    updateScore();
+                });
+            });
+
+            // Rest Button
+            if (btnReset) {
+                btnReset.addEventListener('click', () => {
+                    currentStatus = {};
+                    setJobTrackerTestStatus(currentStatus);
+                    document.querySelectorAll('.test-checkbox').forEach(cb => cb.checked = false);
+                    updateScore();
+                });
+            }
+        }
+
+        function initializeShipLock() {
+            const container = document.getElementById('ship-lock-container');
+            if (!container) return;
+
+            const currentStatus = getJobTrackerTestStatus();
+            const passedCount = testItems.filter(t => currentStatus[t.id]).length;
+
+            if (passedCount < 10) {
+                container.innerHTML = `
+                    <div style="margin-bottom: var(--space-24);">
+                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--color-accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                        </svg>
+                    </div>
+                    <h2 style="color: var(--color-accent); margin-bottom: var(--space-16);">Action Locked</h2>
+                    <p style="opacity: 0.8; margin: 0 auto;">Complete all tests before shipping.</p>
+                    <div style="margin-top: var(--space-32);">
+                        <a href="/jt/07-test" class="btn btn-primary nav-link" data-route="/jt/07-test" style="text-decoration:none;">Go back to Test Checklist</a>
+                    </div>
+                `;
+            } else {
+                container.innerHTML = `
+                    <div style="margin-bottom: var(--space-24);">
+                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--color-success)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                            <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                        </svg>
+                    </div>
+                    <h2 style="color: var(--color-success); margin-bottom: var(--space-16);">System Ready to Ship</h2>
+                    <p style="opacity: 0.8; margin: 0 auto;">All 10 functionality tests have passed correctly! You may now proceed.</p>
+                    <div style="margin-top: var(--space-32);">
+                        <button class="btn btn-primary" onclick="alert('Shipping protocol triggered.')">Initiate Deployment</button>
+                    </div>
+                `;
+            }
         }
 
         // Handle back/forward buttons
